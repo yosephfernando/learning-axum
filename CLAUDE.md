@@ -1,7 +1,18 @@
 # CLAUDE.md
 
-Small Axum 0.8 REST API for learning Rust. There is no database: queries return
-hardcoded users and creating a user saves nothing.
+Small Axum 0.8 REST API for learning Rust, backed by PostgreSQL through sqlx 0.9.
+
+## Setup
+
+`DATABASE_URL` must be set in `.env` (gitignored; `main.rs` loads it with `dotenvy`).
+Migrations are not in sqlx's default folder and the app does not run them:
+
+```bash
+sqlx migrate run --source src/database/migrations
+```
+
+`cargo check` and `cargo build` also need the database, migrated: `query_as!` checks its
+SQL against it at compile time, and there is no `.sqlx/` offline cache.
 
 ## Commands
 
@@ -18,13 +29,19 @@ cargo test <name>            # run tests matching a name
 
 Request flow: `main.rs` -> `routes/` -> `handlers/` -> `commands/` or `queries/`
 
+`main.rs` creates one `PgPool` and stores it in `AppState { db }`. Routers return
+`Router<AppState>`; handlers extract `State(state)` and pass `&state.db` down. Commands
+and queries take `db: &PgPool`, never `AppState`.
+
 - `routes/`: URL to handler mapping. `create_router()` nests each resource's `router()`.
 - `handlers/`: HTTP only (extract input, call one command or query, build the response).
 - `commands/`: writes, including input validation. One file per operation.
-- `queries/`: reads. One file per operation.
+- `queries/`: reads. `get_user.rs` holds both user reads.
+- `database/`: `connect()` for the pool, and `migrations/`.
 - `types/`: request, response and domain structs.
 - `error.rs`: `AppError`, returned by every layer. Its `IntoResponse` impl sets the
-  status and the `{"error": "..."}` body. Propagate it with `?`.
+  status and the `{"error": "..."}` body. Propagate it with `?`. `sqlx::Error` converts
+  to a generic 500 and the real error is only logged.
 
 `handlers/`, `routes/` and `types/` have one file per resource (`users.rs`).
 
@@ -40,20 +57,23 @@ Request flow: `main.rs` -> `routes/` -> `handlers/` -> `commands/` or `queries/`
 - Do not log names or emails; log the id.
 - Create endpoints return `201 Created`.
 - Request input has its own type (`NewUser`), separate from `User`; clients never set `id`.
+- Ids are `i32`, because Postgres `SERIAL` is signed and sqlx has no `u32` for Postgres.
+- Pass SQL values with `.bind()` or macro arguments, never `format!`.
 
 ## Known gaps
 
-- `create_user` returns a random `u32` id as a placeholder until a database generates it.
+- A duplicate email returns 500 instead of 409, and a name over 50 or an email over 100
+  characters returns 500 instead of 400.
 - The email regex in `create_user` rejects valid addresses containing `+`, and is
   recompiled on every request.
-- `queries/get_user.rs` holds `all_users`, which returns a list, not one user.
-- Malformed JSON gets Axum's plain-text error, not the `AppError` JSON body.
-- `src/app_state.rs` and `src/shared/` are empty placeholders for a planned MySQL
-  connection, not declared in `main.rs`.
+- `all_users` has no `LIMIT` or `ORDER BY`.
+- Malformed JSON and bad path ids get Axum's plain-text error, not the `AppError` body.
+- `database/mysql.rs` holds PostgreSQL code despite its name.
+- `rand`, `time`, `uuid`, `rust_decimal` and `serde_json` are unused in `src/`.
 
 ## Code graph
 
 `graphify-out/` is a generated code map; `.graphifyignore` excludes `target/`. Run
 `graphify update .` after structural changes. It does not show calls from handlers to
 commands or queries, because it cannot follow the `pub use` re-exports. Check those in
-the source.
+the source. It also skips the `.sql` migrations.

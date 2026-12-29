@@ -10,3 +10,11 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rand = "0.10.5"
 regex = "1.13.2"
+sqlx = { version = "0.9.1", features = [
+    "runtime-tokio", "tls-rustls-ring-webpki", "postgres", "derive",
+    "macros", "migrate", "time", "uuid", "json", "rust_decimal", "ipnetwork",
+] }
+time = { version = "0.3", features = ["serde", "formatting", "macros"] }
+uuid = { version = "1", features = ["v7", "serde"] }
+rust_decimal = "1"
+dotenvy = "0.15.7"

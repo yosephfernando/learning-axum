@@ -8,6 +8,7 @@ use serde::Serialize;
 #[derive(Debug)]
 pub enum AppError {
     BadRequest(String),
+    Duplicate(String),
     NotFound(String),
     Internal(String),
 }
@@ -24,6 +25,10 @@ impl IntoResponse for AppError {
                 (StatusCode::BAD_REQUEST, Json(ErrorBody { error: message })).into_response()
             }
 
+            AppError::Duplicate(message) => {
+                (StatusCode::CONFLICT, Json(ErrorBody { error: message })).into_response()
+            }
+
             AppError::NotFound(message) => {
                 (StatusCode::NOT_FOUND, Json(ErrorBody { error: message })).into_response()
             }
@@ -34,5 +39,13 @@ impl IntoResponse for AppError {
             )
                 .into_response(),
         }
+    }
+}
+
+// error.rs: lets `?` convert database errors
+impl From<sqlx::Error> for AppError {
+    fn from(err: sqlx::Error) -> Self {
+        eprintln!("database error: {err}");
+        AppError::Internal("Internal server error".to_string())
     }
 }

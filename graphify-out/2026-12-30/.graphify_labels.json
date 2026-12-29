@@ -1,0 +1,14 @@
+{
+  "0": "Error Handling",
+  "1": "User Listing Query",
+  "2": "User Creation Command",
+  "3": "User Routes",
+  "4": "Router Assembly",
+  "5": "Server Entry Point",
+  "6": "Cargo Manifest",
+  "7": "Empty App State",
+  "8": "Commands Module",
+  "9": "Handlers Module",
+  "10": "Queries Module",
+  "11": "Types Module"
+}

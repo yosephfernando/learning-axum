@@ -1,17 +1,19 @@
+use sqlx::PgPool;
+
 use crate::error::AppError;
 use crate::types::users::User;
 
-pub async fn all_users() -> Result<Vec<User>, AppError> {
-    Ok(vec![
-        User {
-            id: 1,
-            name: "John Doe".to_string(),
-            email: "john.doe@example.com".to_string(),
-        },
-        User {
-            id: 2,
-            name: "Jane Smith".to_string(),
-            email: "jane.smith@example.com".to_string(),
-        },
-    ])
+pub async fn all_users(db: &PgPool) -> Result<Vec<User>, AppError> {
+    let users = sqlx::query_as::<_, User>("SELECT * FROM users")
+        .fetch_all(db)
+        .await?;
+    Ok(users)
+}
+
+pub async fn user_by_id(db: &PgPool, user_id: i32) -> Result<Option<User>, AppError> {
+    let user_by_id = sqlx::query_as::<_, User>("SELECT * FROM users WHERE id = $1")
+        .bind(user_id)
+        .fetch_optional(db)
+        .await?;
+    Ok(user_by_id)
 }
