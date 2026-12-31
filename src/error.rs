@@ -7,10 +7,11 @@ use serde::Serialize;
 
 #[derive(Debug)]
 pub enum AppError {
-    BadRequest(String),
+    //BadRequest(String),
     Duplicate(String),
     NotFound(String),
     Internal(String),
+    Validation(String),
 }
 
 #[derive(Serialize)]
@@ -21,10 +22,9 @@ struct ErrorBody {
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         match self {
-            AppError::BadRequest(message) => {
-                (StatusCode::BAD_REQUEST, Json(ErrorBody { error: message })).into_response()
-            }
-
+            // AppError::BadRequest(message) => {
+            //     (StatusCode::BAD_REQUEST, Json(ErrorBody { error: message })).into_response()
+            // }
             AppError::Duplicate(message) => {
                 (StatusCode::CONFLICT, Json(ErrorBody { error: message })).into_response()
             }
@@ -32,6 +32,12 @@ impl IntoResponse for AppError {
             AppError::NotFound(message) => {
                 (StatusCode::NOT_FOUND, Json(ErrorBody { error: message })).into_response()
             }
+
+            AppError::Validation(message) => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(ErrorBody { error: message }),
+            )
+                .into_response(),
 
             AppError::Internal(message) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
@@ -45,7 +51,20 @@ impl IntoResponse for AppError {
 // error.rs: lets `?` convert database errors
 impl From<sqlx::Error> for AppError {
     fn from(err: sqlx::Error) -> Self {
-        eprintln!("database error: {err}");
-        AppError::Internal("Internal server error".to_string())
+        eprintln!("[database error] {err}");
+
+        match &err {
+            sqlx::Error::Database(db_err) => {
+                if db_err.is_unique_violation() {
+                    AppError::Duplicate("Record already exists".to_string())
+                } else {
+                    AppError::Internal("Internal server error".to_string())
+                }
+            }
+
+            sqlx::Error::RowNotFound => AppError::NotFound("Record not found".to_string()),
+
+            _ => AppError::Internal("Internal server error".to_string()),
+        }
     }
 }

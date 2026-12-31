@@ -57,13 +57,16 @@ and queries take `db: &PgPool`, never `AppState`.
 - Do not log names or emails; log the id.
 - Create endpoints return `201 Created`.
 - Request input has its own type (`NewUser`), separate from `User`; clients never set `id`.
+- Emails are trimmed and lowercased before saving, because the `UNIQUE` constraint is
+  case-sensitive. A duplicate returns 409 through `AppError::Duplicate`.
 - Ids are `i32`, because Postgres `SERIAL` is signed and sqlx has no `u32` for Postgres.
 - Pass SQL values with `.bind()` or macro arguments, never `format!`.
 
 ## Known gaps
 
-- A duplicate email returns 500 instead of 409, and a name over 50 or an email over 100
-  characters returns 500 instead of 400.
+- A name over 50 or an email over 100 characters returns 500 instead of 400.
+- `create_user` lowercases the name as well as the email, so "John Doe" is saved as
+  "john doe".
 - The email regex in `create_user` rejects valid addresses containing `+`, and is
   recompiled on every request.
 - `all_users` has no `LIMIT` or `ORDER BY`.

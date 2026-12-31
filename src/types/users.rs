@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
+use validator::Validate;
 
 #[derive(Serialize, Deserialize, FromRow)]
 pub struct User {
@@ -8,14 +9,18 @@ pub struct User {
     pub email: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Validate)]
 pub struct NewUser {
+    #[validate(length(min = 1, message = "Name cannot be empty"))]
     pub name: String,
+
+    #[validate(email(message = "Invalid email format"))]
     pub email: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Validate)]
 pub struct CreateUserRequest {
+    #[validate(nested)]
     pub data: NewUser,
 }
 
