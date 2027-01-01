@@ -6,8 +6,10 @@ use crate::types::users::{CreateUserRequest, CreateUserResponse, NewUser, User};
 
 pub async fn create_user(
     db: &PgPool,
-    req: CreateUserRequest,
+    mut req: CreateUserRequest,
 ) -> Result<CreateUserResponse, AppError> {
+    req.data.name = req.data.name.trim().to_string();
+    req.data.email = req.data.email.trim().to_lowercase();
     req.data
         .validate()
         .map_err(|e| AppError::Validation(e.to_string()))?;

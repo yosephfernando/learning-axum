@@ -1,4 +1,5 @@
 use axum::{
+    extract::rejection::{JsonRejection, PathRejection, QueryRejection},
     http::StatusCode,
     response::{IntoResponse, Response},
     Json,
@@ -7,7 +8,7 @@ use serde::Serialize;
 
 #[derive(Debug)]
 pub enum AppError {
-    //BadRequest(String),
+    Rejection(StatusCode, String),
     Duplicate(String),
     NotFound(String),
     Internal(String),
@@ -44,6 +45,10 @@ impl IntoResponse for AppError {
                 Json(ErrorBody { error: message }),
             )
                 .into_response(),
+
+            AppError::Rejection(status, message) => {
+                (status, Json(ErrorBody { error: message })).into_response()
+            }
         }
     }
 }
@@ -66,5 +71,23 @@ impl From<sqlx::Error> for AppError {
 
             _ => AppError::Internal("Internal server error".to_string()),
         }
+    }
+}
+
+impl From<JsonRejection> for AppError {
+    fn from(err: JsonRejection) -> Self {
+        AppError::Rejection(err.status(), err.body_text())
+    }
+}
+
+impl From<PathRejection> for AppError {
+    fn from(err: PathRejection) -> Self {
+        AppError::Rejection(err.status(), err.body_text())
+    }
+}
+
+impl From<QueryRejection> for AppError {
+    fn from(err: QueryRejection) -> Self {
+        AppError::Rejection(err.status(), err.body_text())
     }
 }

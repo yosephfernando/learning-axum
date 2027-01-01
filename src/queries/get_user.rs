@@ -1,10 +1,15 @@
-use sqlx::PgPool;
-
 use crate::error::AppError;
-use crate::types::users::User;
+use crate::types::users::{Pagination, User};
+use sqlx::PgPool;
+use validator::Validate;
 
-pub async fn all_users(db: &PgPool) -> Result<Vec<User>, AppError> {
-    let users = sqlx::query_as::<_, User>("SELECT * FROM users")
+pub async fn all_users(db: &PgPool, page: Pagination) -> Result<Vec<User>, AppError> {
+    page.validate()
+        .map_err(|e| AppError::Validation(e.to_string()))?;
+
+    let users = sqlx::query_as::<_, User>("SELECT * FROM users ORDER BY id LIMIT $1 OFFSET $2")
+        .bind(page.limit)
+        .bind(page.offset)
         .fetch_all(db)
         .await?;
     Ok(users)

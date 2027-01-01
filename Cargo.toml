@@ -17,5 +17,10 @@ sqlx = { version = "0.9.1", features = [
 time = { version = "0.3", features = ["serde", "formatting", "macros"] }
 uuid = { version = "1", features = ["v7", "serde"] }
 validator = { version = "0.20", features = ["derive"] }
+tower-http = { version = "0.6", features = ["trace"] }
 rust_decimal = "1"
 dotenvy = "0.15.7"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[dev-dependencies]
+tower = { version = "0.5.3", features = ["util"] }

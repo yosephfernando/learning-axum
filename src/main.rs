@@ -1,19 +1,16 @@
-mod app_state;
-mod commands;
-mod database;
-mod error;
-mod handlers;
-mod queries;
-mod routes;
-mod types;
-
-use app_state::AppState;
+use learn_axum::{app_state::AppState, database, routes};
 use std::net::SocketAddr;
+use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() {
     dotenvy::dotenv().ok();
-    let db = database::mysql::connect()
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| "tower_http=debug".into()),
+        )
+        .init();
+    let db = database::pgsql::connect()
         .await
         .expect("failed to connect to the database");
     let app = routes::create_router().with_state(AppState { db });
